@@ -12,14 +12,25 @@ class FormSubmission extends Model
         'new' => ['label' => 'New', 'color' => 'info'],
         'contacted' => ['label' => 'Contacted', 'color' => 'warn'],
         'qualified' => ['label' => 'Qualified', 'color' => 'warn'],
+        'unqualified' => ['label' => 'Not qualified', 'color' => 'err'],
         'converted' => ['label' => 'Converted', 'color' => 'ok'],
         'closed' => ['label' => 'Closed', 'color' => ''],
     ];
 
+    /** Service-request progress (orders only). */
+    public const FULFIL = [
+        'pending' => ['label' => 'Pending', 'color' => 'warn'],
+        'in_progress' => ['label' => 'In progress', 'color' => 'info'],
+        'completed' => ['label' => 'Completed', 'color' => 'ok'],
+        'cancelled' => ['label' => 'Cancelled', 'color' => 'err'],
+    ];
+
+    public const KINDS = ['service' => 'Service', 'course' => 'Course enrollment', 'product' => 'Digital product'];
+
     protected $guarded = ['id'];
 
     protected $casts = [
-        'data' => 'array', 'follow_up_at' => 'datetime', 'contacted_at' => 'datetime', 'seen_at' => 'datetime',
+        'data' => 'array', 'follow_up_at' => 'datetime', 'contacted_at' => 'datetime', 'seen_at' => 'datetime', 'paid_at' => 'datetime', 'payment_amount' => 'float', 'purchase_sent_at' => 'datetime',
     ];
 
     public function form()

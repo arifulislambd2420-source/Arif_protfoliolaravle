@@ -202,3 +202,4 @@ input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(
 
 /* inline filter rows: inputs shouldn't stretch to full width */
 .row>input.in,.row>select.in,form.row>input.in,form.row>select.in{display:inline-block;width:auto;max-width:100%;margin-top:0}
+table.evt td,table.evt th{vertical-align:top}table.evt tr.grp td{background:var(--soft);padding:6px 10px}table.evt input:not([type=checkbox]):not([type=hidden]){width:100%;padding:6px 9px;font-size:13px}

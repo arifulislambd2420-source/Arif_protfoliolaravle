@@ -9,19 +9,33 @@ use App\Models\Post;
 class SeoController extends Controller
 {
     /** Pages that are always part of the site. */
-    public const STATIC_PAGES = ['/', '/about', '/services', '/projects', '/case-studies', '/products', '/reviews', '/blog', '/courses', '/videos'];
+    public const STATIC_PAGES = ['/', '/about', '/services', '/projects', '/case-studies', '/products', '/reviews', '/blog', '/courses', '/videos', '/privacy-policy', '/terms-and-conditions', '/cookie-policy'];
 
     /** @return array<int, array{loc:string, lastmod:?string}> */
     public static function entries(): array
     {
         $out = [];
         foreach (self::STATIC_PAGES as $p) {
+            if (setting('seo_'.(trim($p, '/') === '' ? 'home' : str_replace('-', '_', trim($p, '/'))).'_noindex')) {
+                continue;
+            }
+            if (\App\Services\Nav::pageOff(trim($p, '/'))) {
+                continue; // a page switched off in Menu & pages is not offered to Google
+            }
             $out[] = ['loc' => url($p), 'lastmod' => null];
         }
-        foreach (Post::live()->get(['slug', 'updated_at']) as $p) {
+        foreach (Post::live()->where(fn ($q) => $q->whereNull('noindex')->orWhere('noindex', false))->get(['slug', 'updated_at']) as $p) {
             $out[] = ['loc' => url('/blog/'.$p->slug), 'lastmod' => $p->updated_at?->toAtomString()];
         }
-        foreach (Course::live()->get(['slug', 'updated_at']) as $c) {
+        foreach (['services', 'projects', 'cases', 'products'] as $t) {
+            if (\App\Services\Nav::pageOff(trim(\App\Services\Catalog::TYPES[$t]['list'], '/'))) {
+                continue;
+            }
+            foreach (\App\Services\Catalog::TYPES[$t]['model']::live()->where(fn ($q) => $q->whereNull('noindex')->orWhere('noindex', false))->get(['slug', 'updated_at']) as $it) {
+                $out[] = ['loc' => url(\App\Services\Catalog::TYPES[$t]['detail'].$it->slug), 'lastmod' => $it->updated_at?->toAtomString()];
+            }
+        }
+        foreach (Course::live()->where(fn ($q) => $q->whereNull('noindex')->orWhere('noindex', false))->get(['slug', 'updated_at']) as $c) {
             $out[] = ['loc' => url('/courses/'.$c->slug), 'lastmod' => $c->updated_at?->toAtomString()];
         }
 
@@ -48,6 +62,7 @@ class SeoController extends Controller
         } else {
             $lines[] = 'Disallow: /admin';
             $lines[] = 'Disallow: /t';
+            $lines[] = 'Disallow: /account';
             foreach (preg_split('/\r\n|\r|\n/', (string) setting('robots_extra', '')) as $l) {
                 $l = trim($l);
                 if ($l !== '' && ! preg_match('/^(sitemap|user-agent)\s*:/i', $l)) {

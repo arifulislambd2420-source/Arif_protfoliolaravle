@@ -31,10 +31,22 @@
   // lite YouTube: load the iframe only on click (fast pages)
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-yt]'); if (!b || document.body.classList.contains('editing')) return;
-    track('ViewContent', {content_name: b.dataset.title || b.dataset.yt});
+    if (window.evt) evt('video_play', {content_name: b.dataset.title || b.dataset.yt, content_type: 'video'});
     b.outerHTML = '<div class="ytframe"><iframe src="https://www.youtube-nocookie.com/embed/' + b.dataset.yt + '?autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>';
   });
-  // video category filter
+  // review cards: a YouTube link opens the video in a pop-up (any other link opens normally)
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-yt-link]'); if (!a || document.body.classList.contains('editing')) return;
+    var m = (a.getAttribute('href') || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); if (!m) return;
+    e.preventDefault();
+    var box = document.createElement('div'); box.className = 'vbox';
+    box.innerHTML = '<div class="vbox-in"><button type="button" class="vbox-x" aria-label="Close">&times;</button><div class="ytframe"><iframe src="https://www.youtube-nocookie.com/embed/' + m[1] + '?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div></div>';
+    function close() { box.remove(); document.removeEventListener('keydown', esc); }
+    function esc(ev) { if (ev.key === 'Escape') close(); }
+    box.addEventListener('click', function (ev) { if (ev.target === box || ev.target.classList.contains('vbox-x')) close(); });
+    document.addEventListener('keydown', esc); document.body.appendChild(box);
+    if (window.evt) evt('video_play', {content_name: a.getAttribute('aria-label') || 'Client review', content_type: 'video'});
+  });  // video category filter
   document.querySelectorAll('[data-cat]').forEach(function (c) {
     c.addEventListener('click', function () {
       document.querySelectorAll('[data-cat]').forEach(function (x) { x.classList.toggle('on', x === c); });
@@ -46,6 +58,6 @@
     if (document.body.classList.contains('editing')) return;
     var a = e.target.closest('[data-track], a[href^="https://wa.me"], a[href^="tel:"], a[href^="mailto:"]'); if (!a) return;
     var ev = a.dataset.track || 'Contact', p = {content_name: a.dataset.trackName || a.textContent.trim().slice(0, 80)};
-    trackServer(ev, p, track(ev, p));
+    if (a.dataset.track) { trackServer(ev, p, track(ev, p)); } else if (window.evt) { evt('contact_click', p); }
   });
 })();

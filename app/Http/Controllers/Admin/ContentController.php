@@ -64,6 +64,48 @@ class ContentController extends Controller
         ]);
     }
 
+
+    /** Course modules → lessons (video / document / text / link). Files are stored in public storage. */
+    protected function cleanCurriculum(Request $request, string $name): array
+    {
+        $okExt = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'zip', 'txt', 'csv', 'png', 'jpg', 'jpeg', 'webp', 'mp3', 'mp4'];
+        $out = [];
+        foreach ((array) $request->input($name, []) as $mi => $m) {
+            $lessons = [];
+            foreach ((array) ($m['lessons'] ?? []) as $li => $l) {
+                $title = trim((string) ($l['title'] ?? ''));
+                if ($title === '') {
+                    continue;
+                }
+                $type = in_array($l['type'] ?? '', ['video', 'document', 'text', 'link'], true) ? $l['type'] : 'video';
+                $url = trim((string) ($l['url'] ?? ''));
+                $file = $request->file("lesson_file.$mi.$li");
+                if ($file && $file->isValid()) {
+                    $ext = strtolower($file->getClientOriginalExtension());
+                    if (! in_array($ext, $okExt, true) || $file->getSize() > 25 * 1024 * 1024) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([$name => '“'.$title.'”: use PDF, Word, Excel, PowerPoint, ZIP, TXT, an image, MP3 or MP4 up to 25 MB.']);
+                    }
+                    $stored = $file->storeAs('course-files', Str::lower(Str::random(6)).'-'.(Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'file').'.'.$ext, 'public');
+                    $url = '/storage/'.$stored;
+                }
+                if ($url !== '' && ! preg_match('~^(https?://|/)~i', $url)) {
+                    $url = ''; // never keep javascript: or other odd schemes
+                }
+                $lessons[] = [
+                    'title' => mb_substr($title, 0, 190), 'type' => $type, 'url' => mb_substr($url, 0, 500),
+                    'body' => mb_substr(trim((string) ($l['body'] ?? '')), 0, 20000), 'duration' => mb_substr(trim((string) ($l['duration'] ?? '')), 0, 20),
+                    'free' => ! empty($l['free']),
+                ];
+            }
+            $mt = trim((string) ($m['title'] ?? ''));
+            if ($mt === '' && ! $lessons) {
+                continue;
+            }
+            $out[] = ['title' => mb_substr($mt ?: 'Module '.(count($out) + 1), 0, 190), 'description' => mb_substr(trim((string) ($m['description'] ?? '')), 0, 500), 'lessons' => $lessons];
+        }
+
+        return $out;
+    }
     // ---------- editor ----------
     public function edit(string $res, $id = null)
     {
@@ -89,6 +131,7 @@ class ContentController extends Controller
             'publish_at' => 'nullable|date',
             'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string|max:320',
+            'canonical_url' => 'nullable|url|max:255',
         ], [$titleCol.'.required' => 'Please give it a title.']);
 
         // work out the publish state
@@ -124,8 +167,17 @@ class ContentController extends Controller
                     'label' => $f['label'], 'name' => Str::snake($f['name'] ?: $f['label']), 'type' => $f['type'] ?? 'text',
                     'required' => ! empty($f['required']), 'options' => $f['options'] ?? '', 'placeholder' => $f['placeholder'] ?? '',
                 ])->values()->all();
+            } elseif ($type === 'curriculum') {
+                $item->$name = $this->cleanCurriculum($request, $name);
             } elseif ($type === 'number') {
-                $item->$name = (int) $request->input($name);
+                $item->$name = $name === 'rating' ? max(1, min(5, (int) ($request->input($name) ?: 5))) : (int) $request->input($name);
+            } elseif ($type === 'bool') {
+                $item->$name = $request->boolean($name);
+            } elseif (in_array($name, ['category', 'tags', 'price', 'sale_price', 'client', 'role', 'link_label'], true)) {
+                $item->$name = mb_substr(trim((string) $request->input($name)), 0, 300) ?: null;
+            } elseif ($name === 'link_url') {
+                $u = trim((string) $request->input($name));
+                $item->$name = preg_match('~^(https?://|/|tel:|mailto:)~i', $u) ? mb_substr($u, 0, 500) : null; // never keep javascript: links
             } elseif ($name !== 'slug') {
                 $item->$name = $request->input($name);
             }
@@ -237,9 +289,16 @@ class ContentController extends Controller
     public function bulk(Request $request, string $res)
     {
         $r = $this->res($res);
-        $d = $request->validate(['ids' => 'required|array|min:1', 'ids.*' => 'integer', 'action' => 'required|in:publish,unpublish,delete']);
+        $d = $request->validate(['ids' => 'required|array|min:1', 'ids.*' => 'integer', 'action' => 'required|in:publish,unpublish,delete,home_on,home_off']);
         $q = $r['model']::whereIn('id', $d['ids']);
         $n = $q->count();
+        if (str_starts_with($d['action'], 'home_')) {
+            abort_unless(isset($r['fields']['show_home']), 404);
+            $q->update(['show_home' => $d['action'] === 'home_on']);
+            ActivityLog::record('content.update', "$n {$r['label']} (bulk)", ['show on home page' => ['old' => '—', 'new' => $d['action'] === 'home_on' ? 'yes' : 'no']]);
+
+            return back()->with('ok', $n.' item(s) '.($d['action'] === 'home_on' ? 'will show on the home page.' : 'removed from the home page.'));
+        }
         if ($d['action'] === 'delete') {
             ActivityLog::record(($res === 'forms' ? 'form' : 'content').'.delete', "$n {$r['label']} (bulk)");
             $q->delete();

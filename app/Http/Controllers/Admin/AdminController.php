@@ -42,14 +42,14 @@ class AdminController extends Controller
                 'funnel' => collect(FormSubmission::STAGES)->map(fn ($m, $k) => ['label' => $m['label'], 'count' => (int) ($byStatus[$k] ?? 0)])->values(),
                 'spam' => (int) ($byStatus['spam'] ?? 0),
                 'unseen' => FormSubmission::where('status', 'new')->whereNull('seen_at')->count(),
-                'due' => FormSubmission::active()->whereNotIn('status', ['converted', 'closed'])->where('follow_up_at', '<=', now())->orderBy('follow_up_at')->limit(5)->get(),
+                'due' => FormSubmission::active()->whereNotIn('status', ['converted', 'closed', 'unqualified'])->where('follow_up_at', '<=', now())->orderBy('follow_up_at')->limit(5)->get(),
                 'sources' => (clone $window)->active()->selectRaw("coalesce(source,'unknown') s, count(*) c")->groupBy('s')->orderByDesc('c')->limit(5)->pluck('c', 's'),
                 'response' => $responded->count() ? (int) round($responded->avg(fn ($l) => $l->created_at->diffInMinutes($l->contacted_at))) : null,
                 'converted' => (int) ($byStatus['converted'] ?? 0),
             ];
         }
 
-        $content = collect(['posts' => 'Blog posts', 'courses' => 'Courses', 'videos' => 'Videos'])->map(fn ($label, $k) => [
+        $content = collect(['services' => 'Services', 'projects' => 'Projects', 'cases' => 'Case studies', 'reviews' => 'Reviews', 'products' => 'Products', 'posts' => 'Blog posts', 'courses' => 'Courses', 'videos' => 'Videos'])->map(fn ($label, $k) => [
             'label' => $label, 'published' => config("cms.$k.model")::live()->count(),
             'drafts' => config("cms.$k.model")::draft()->count(), 'scheduled' => config("cms.$k.model")::scheduled()->count(), 'href' => "/admin/$k",
         ]);
@@ -117,7 +117,7 @@ class AdminController extends Controller
                 $out[] = ['group' => 'Leads', 'title' => $l->displayName().($l->email ? ' Â· '.$l->email : ''), 'href' => '/admin/leads/'.$l->id];
             }
         }
-        foreach (['posts' => 'title', 'courses' => 'title', 'videos' => 'title', 'forms' => 'name'] as $res => $col) {
+        foreach (['services' => 'title', 'projects' => 'title', 'cases' => 'title', 'reviews' => 'title', 'products' => 'title', 'posts' => 'title', 'courses' => 'title', 'videos' => 'title', 'forms' => 'name'] as $res => $col) {
             if (! \App\Http\Middleware\AdminAccess::permits($me, "admin/$res")) {
                 continue;
             }

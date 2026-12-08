@@ -16,13 +16,19 @@ use Illuminate\Support\Str;
 class SettingsController extends Controller
 {
     public const TABS = [
-        'general' => 'General', 'theme' => 'Theme', 'seo' => 'SEO', 'tracking' => 'Tracking', 'code' => 'Custom code',
+        'general' => 'General', 'theme' => 'Theme', 'seo' => 'SEO', 'tracking' => 'Tracking', 'payments' => 'Payments', 'automation' => 'Automation', 'chatbot' => 'Chatbot', 'code' => 'Custom code',
     ];
 
     /** Pages whose Google title/description can be set one by one (key = Cms::pageKey() with "-" → "_"). */
     public const PAGES = [
         'home' => 'Home', 'about' => 'About', 'services' => 'Services', 'projects' => 'Projects', 'case_studies' => 'Case studies',
         'products' => 'Products', 'reviews' => 'Reviews', 'blog' => 'Blog', 'courses' => 'Courses', 'videos' => 'Videos',
+    ];
+
+    /** Social profiles: used for the footer icons and the "sameAs" links Google reads. key => label */
+    public const SOCIALS = [
+        'social_facebook' => 'Facebook page', 'social_facebook_profile' => 'Facebook profile (personal)', 'social_instagram' => 'Instagram', 'social_youtube' => 'YouTube',
+        'social_tiktok' => 'TikTok', 'social_linkedin' => 'LinkedIn', 'social_x' => 'X (Twitter)',
     ];
 
     public const COLORS = ['color_p', 'color_pd', 'color_soft', 'color_amber', 'color_ink', 'color_muted', 'color_bg', 'color_dark'];
@@ -40,14 +46,51 @@ class SettingsController extends Controller
             'seo' => [
                 'seo_title_suffix' => ['text', 'nullable|string|max:60'], 'seo_og_image' => ['image'], 'seo_noindex' => ['bool'],
                 'robots_extra' => ['textarea', 'nullable|string|max:2000'],
-            ] + collect(self::PAGES)->flatMap(fn ($l, $k) => [
+                // advanced: site verification, social cards, structured data (JSON-LD)
+                'google_verify' => ['text', 'nullable|regex:/^[A-Za-z0-9_-]{10,100}$/'], 'bing_verify' => ['text', 'nullable|regex:/^[A-Za-z0-9_-]{10,100}$/'],
+                'facebook_verify' => ['text', 'nullable|regex:/^[A-Za-z0-9_-]{10,100}$/'], 'pinterest_verify' => ['text', 'nullable|regex:/^[A-Za-z0-9_-]{10,100}$/'],
+                'twitter_handle' => ['text', 'nullable|regex:/^@?[A-Za-z0-9_]{1,15}$/'], 'og_locale' => ['text', 'nullable|in:en_US,bn_BD,en_GB,hi_IN'],
+                'theme_color' => ['color'], 'seo_max_preview' => ['bool'],
+                'schema_on' => ['bool'], 'schema_type' => ['text', 'nullable|in:Person,Organization,LocalBusiness'], 'schema_name' => ['text', 'nullable|string|max:120'],
+                'schema_job' => ['text', 'nullable|string|max:120'], 'schema_phone' => ['text', 'nullable|string|max:40'], 'schema_email' => ['text', 'nullable|email|max:120'],
+                'schema_city' => ['text', 'nullable|string|max:80'], 'schema_country' => ['text', 'nullable|string|max:80'], 'schema_image' => ['image'],
+                'schema_knows' => ['textarea', 'nullable|string|max:600'],
+            ] + collect(self::SOCIALS)->mapWithKeys(fn ($l, $k) => [$k => ['text', 'nullable|url|max:255']])->all()
+              + collect(self::PAGES)->flatMap(fn ($l, $k) => [
                 "seo_{$k}_title" => ['text', 'nullable|string|max:120'], "seo_{$k}_desc" => ['textarea', 'nullable|string|max:320'],
+                "seo_{$k}_og" => ['image'], "seo_{$k}_noindex" => ['bool'], "seo_{$k}_canonical" => ['text', 'nullable|url|max:255'],
             ])->all(),
             'tracking' => [
                 'meta_pixel_id' => ['text', 'nullable|regex:/^\d{6,20}$/'], 'meta_capi_token' => ['secret', 'nullable|string|max:700'],
                 'meta_test_code' => ['text', 'nullable|regex:/^[A-Za-z0-9_-]{1,40}$/'], 'capi_pageview' => ['bool'],
                 'gtm_id' => ['text', 'nullable|regex:/^GTM-[A-Z0-9]{4,12}$/'], 'ga4_id' => ['text', 'nullable|regex:/^G-[A-Z0-9]{6,14}$/'],
                 'ga4_api_secret' => ['secret', 'nullable|string|max:120'], 'tiktok_pixel_id' => ['text', 'nullable|regex:/^[A-Z0-9]{10,30}$/'],
+                'track_events' => ['events'],
+            ],
+            'payments' => [
+                'pay_bkash_on' => ['bool'], 'pay_bkash_number' => ['text', 'nullable|regex:/^[0-9+\s-]{10,20}$/'], 'pay_bkash_type' => ['text', 'nullable|in:Personal,Agent,Merchant'],
+                'pay_nagad_on' => ['bool'], 'pay_nagad_number' => ['text', 'nullable|regex:/^[0-9+\s-]{10,20}$/'], 'pay_nagad_type' => ['text', 'nullable|in:Personal,Agent,Merchant'],
+                'pay_rocket_on' => ['bool'], 'pay_rocket_number' => ['text', 'nullable|regex:/^[0-9+\s-]{10,20}$/'], 'pay_rocket_type' => ['text', 'nullable|in:Personal,Agent,Merchant'],
+                'pay_bank_on' => ['bool'], 'pay_bank_details' => ['textarea', 'nullable|string|max:800'], 'pay_wa_on' => ['flag'],
+                'pay_prices' => ['textarea', 'nullable|string|max:4000'],
+        'purchase_on_paid' => ['bool'], 'enroll_via_form' => ['flag'],
+                'pay_ssl_on' => ['bool'], 'pay_ssl_sandbox' => ['flag'], 'pay_ssl_store' => ['text', 'nullable|string|max:80'], 'pay_ssl_pass' => ['vault', 'nullable|string|max:200'],
+                'pay_aamar_on' => ['bool'], 'pay_aamar_sandbox' => ['flag'], 'pay_aamar_store' => ['text', 'nullable|string|max:80'], 'pay_aamar_key' => ['vault', 'nullable|string|max:200'],
+            ],
+            'automation' => [
+                'n8n_url' => ['text', 'nullable|url|max:500'], 'n8n_secret' => ['text', 'nullable|string|max:120'],
+                'n8n_events' => ['csv'], 'auto_reply_on' => ['flag'], 'auto_reply_text' => ['textarea', 'nullable|string|max:1000'],
+            ],
+            'chatbot' => [
+                'chat_on' => ['flag'], 'chat_name' => ['text', 'nullable|string|max:60'], 'chat_welcome' => ['text', 'nullable|string|max:300'],
+                'chat_capture' => ['flag'], 'chat_auto_open' => ['text', 'nullable|integer|min:0|max:120'], 'chat_daily_limit' => ['text', 'nullable|integer|min:10|max:5000'],
+        'chat_keep_days' => ['text', 'nullable|integer|min:1|max:365'], 'chat_human_mins' => ['text', 'nullable|integer|min:1|max:240'], 'chat_wait_text' => ['text', 'nullable|string|max:200'],
+                'chat_provider' => ['text', 'nullable|in:'.implode(',', array_keys(\App\Services\ChatBot::PROVIDERS))],
+                'chat_api_key' => ['secret', 'nullable|string|max:300'], 'chat_model' => ['text', 'nullable|string|max:120'],
+                'chat_base_url' => ['text', 'nullable|url|max:300'], 'chat_n8n_url' => ['text', 'nullable|url|max:500'],
+                'chat_menu' => ['menu'], 'chat_greet_salam' => ['text', 'nullable|string|max:300'], 'chat_greet_hello' => ['text', 'nullable|string|max:300'],
+                'chat_menu_intro' => ['text', 'nullable|string|max:300'], 'chat_footer' => ['text', 'nullable|string|max:300'], 'chat_fallback' => ['textarea', 'nullable|string|max:600'],
+                'chat_knowledge' => ['textarea', 'nullable|string|max:12000'], 'chat_system' => ['textarea', 'nullable|string|max:6000'],
             ],
             'code' => ['head_code' => ['textarea', 'nullable|string|max:50000'], 'body_code' => ['textarea', 'nullable|string|max:50000']],
             default => abort(404),
@@ -61,14 +104,19 @@ class SettingsController extends Controller
         'meta_test_code.regex' => 'The test event code is letters and numbers only (for example TEST12345).',
         'gtm_id.regex' => 'The GTM ID looks like GTM-XXXXXXX.',
         'ga4_id.regex' => 'The GA4 measurement ID looks like G-XXXXXXXXXX.',
-        'tiktok_pixel_id.regex' => 'The TikTok Pixel ID is capital letters and numbers (for example C1A2B3C4D5E6F7G8H9).',
+        'google_verify.regex' => 'Paste only the verification code (letters, numbers, - and _).',
+        'bing_verify.regex' => 'Paste only the verification code (letters, numbers, - and _).',
+        'facebook_verify.regex' => 'Paste only the verification code (letters, numbers, - and _).',
+        'pinterest_verify.regex' => 'Paste only the verification code (letters, numbers, - and _).',
+        'twitter_handle.regex' => 'The X (Twitter) handle looks like @arifulislambd.',
+        'tiktok_pixel_id.regex' =>'The TikTok Pixel ID is capital letters and numbers (for example C1A2B3C4D5E6F7G8H9).',
     ];
 
     public function show(Request $request)
     {
         $asked = $request->query('tab');
         $tab = is_string($asked) && array_key_exists($asked, self::TABS) ? $asked : 'general';
-        $data = ['tab' => $tab, 'tabs' => self::TABS, 'pages' => self::PAGES];
+        $data = ['tab' => $tab, 'tabs' => self::TABS, 'pages' => self::PAGES, 'socials' => self::SOCIALS];
 
         if ($tab === 'seo') {
             $data['seo'] = $this->seoHealth();
@@ -91,7 +139,7 @@ class SettingsController extends Controller
                 $request->merge([$k => strtoupper(trim((string) $request->input($k)))]);
             }
         }
-        foreach (['meta_pixel_id', 'meta_test_code', 'site_name', 'whatsapp', 'seo_title_suffix'] as $k) {
+        foreach (['meta_pixel_id', 'meta_test_code', 'site_name', 'whatsapp', 'seo_title_suffix', 'google_verify', 'bing_verify', 'facebook_verify', 'pinterest_verify', 'twitter_handle'] as $k) {
             if ($request->has($k)) {
                 $request->merge([$k => trim((string) $request->input($k))]);
             }
@@ -108,6 +156,14 @@ class SettingsController extends Controller
                 $rules[$c] = ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'];
             }
         }
+        // a pasted full <meta> tag or "google-site-verification=..." → keep only the code itself
+        foreach (['google_verify', 'bing_verify', 'facebook_verify', 'pinterest_verify'] as $k) {
+            if ($request->has($k)) {
+                $c = (string) $request->input($k);
+                $c = preg_match('/content=["\']([^"\']+)["\']/i', $c, $m) ? $m[1] : $c;
+                $request->merge([$k => trim(preg_replace('/^[a-z-]+site-verification=/i', '', trim($c)))]);
+            }
+        }
         $request->validate($rules, self::MESSAGES);
 
         $new = [];
@@ -115,6 +171,52 @@ class SettingsController extends Controller
             switch ($def[0]) {
                 case 'bool':
                     $new[$k] = $request->boolean($k) ? '1' : '';
+                    break;
+                case 'menu': // the numbered menu: title + keywords + reply, in order
+                    if ($request->boolean('menu_posted')) {
+                        $rows = [];
+                        foreach ((array) $request->input('menu_title', []) as $n => $title) {
+                            $title = trim(strip_tags((string) $title));
+                            if ($title === '' || count($rows) >= 30) {
+                                continue;
+                            }
+                            $rows[] = [
+                                'title' => mb_substr($title, 0, 80),
+                                'keywords' => mb_substr(trim(strip_tags((string) ($request->input('menu_kw', [])[$n] ?? ''))), 0, 400),
+                                'reply' => mb_substr(trim((string) ($request->input('menu_reply', [])[$n] ?? '')), 0, 1500),
+                            ];
+                        }
+                        $new[$k] = json_encode($rows, JSON_UNESCAPED_UNICODE);
+                    }
+                    break;
+                case 'events': // which tracking events run, their Meta names and pages (Settings > Tracking)
+                    if ($request->boolean('events_posted')) {
+                        $rows = [];
+                        foreach (\App\Services\EventMap::EVENTS as $ek => $def) {
+                            $name = trim(strip_tags((string) ($request->input('ev_name', [])[$ek] ?? '')));
+                            $name = preg_match('/^[A-Za-z0-9 _.-]{2,40}$/', $name) ? $name : '';
+                            $pages = collect(explode(',', (string) ($request->input('ev_pages', [])[$ek] ?? '')))->map(fn ($p) => trim(preg_replace('/[^A-Za-z0-9\/_.-]/', '', $p)))->filter()->implode(', ');
+                            $on = (bool) ($request->input('ev_on', [])[$ek] ?? false);
+                            if ($on !== $def['on'] || ($name !== '' && $name !== $def['name']) || ($pages !== '' && $def['where'] === 'browser')) {
+                                $rows[$ek] = ['on' => $on ? 1 : 0, 'name' => $name === $def['name'] ? '' : $name, 'pages' => $def['where'] === 'browser' ? $pages : ''];
+                            }
+                        }
+                        $new[$k] = json_encode($rows);
+                    }
+                    break;
+                case 'vault': // an encrypted secret: never shown again, blank keeps it
+                    if ($request->boolean($k.'_clear')) {
+                        $new[$k] = '';
+                    } elseif (filled($request->input($k))) {
+                        $new[$k] = \App\Services\Payments::lock(trim((string) $request->input($k)));
+                    }
+                    break;
+                case 'flag': // on/off that is ON by default until first saved
+                    $new[$k] = $request->boolean($k) ? '1' : '0';
+                    break;
+                case 'csv':
+                    // '-' = "none ticked" (an empty value would fall back to the defaults)
+                    $new[$k] = implode(',', array_values(array_intersect(array_keys(\App\Services\Automation::EVENTS), (array) $request->input($k, [])))) ?: '-';
                     break;
                 case 'image':
                     if ($request->hasFile($k)) {
@@ -155,6 +257,71 @@ class SettingsController extends Controller
         }
 
         return redirect('/admin/settings?tab='.$tab)->with('ok', $diff ? 'Saved.' : 'Nothing changed.');
+    }
+
+    // ---------- automation & chatbot tools ----------
+
+    public function n8nTest()
+    {
+        $url = \App\Services\Automation::url();
+        if ($url === '') {
+            return back()->with('err', 'Save the n8n webhook address first.');
+        }
+        $payload = [
+            'event' => 'lead.created', 'test' => true,
+            'auto_reply' => \App\Services\Automation::replyText(['name' => 'Test Client', 'service' => 'Facebook Ads']),
+            'lead' => ['id' => 0, 'name' => 'Test Client', 'email' => 'test@example.com', 'phone' => '01700000000', 'whatsapp' => '8801700000000',
+                'service' => 'Facebook Ads', 'source' => 'test', 'data' => ['message' => 'This is a test lead from the admin panel.'], 'admin_url' => url('/admin/leads')],
+            'callbacks' => \App\Services\Automation::callbacks(),
+        ];
+        $err = \App\Services\Automation::post($url, (string) setting('n8n_secret', ''), $payload);
+        ActivityLog::record('automation.test', 'n8n test event');
+
+        return $err ? back()->with('err', $err) : back()->with('ok', 'n8n received the test lead. Open the workflow executions to see it.');
+    }
+
+    public function n8nToken()
+    {
+        Cms::saveSettings(['n8n_api_token' => \App\Services\Automation::newToken()]);
+        ActivityLog::record('automation.token', 'API key created');
+
+        return redirect('/admin/settings?tab=automation')->with('ok', 'New API key created. Put it in n8n (header Authorization: Bearer …).');
+    }
+
+    /** A starter workflow to import in n8n: webhook → note on the lead → mark Contacted. */
+    public function n8nWorkflow()
+    {
+        $key = \App\Services\Automation::token() ?: 'PASTE_API_KEY';
+        $h = ['sendHeaders' => true, 'headerParameters' => ['parameters' => [['name' => 'Authorization', 'value' => 'Bearer '.$key]]]];
+        $wf = [
+            'name' => 'Ariful site - new lead auto reply',
+            'nodes' => [
+                ['parameters' => ['httpMethod' => 'POST', 'path' => 'ariful-leads', 'options' => (object) []], 'name' => 'Lead from website', 'type' => 'n8n-nodes-base.webhook', 'typeVersion' => 2, 'position' => [0, 0], 'webhookId' => (string) Str::uuid()],
+                ['parameters' => ['method' => 'POST', 'url' => '={{ $json.body.callbacks.note }}', 'sendBody' => true, 'specifyBody' => 'json',
+                    'jsonBody' => '={{ JSON.stringify({ body: "Auto-reply prepared: " + $json.body.auto_reply }) }}'] + $h,
+                    'name' => 'Write note on lead', 'type' => 'n8n-nodes-base.httpRequest', 'typeVersion' => 4.2, 'position' => [260, 0]],
+                ['parameters' => ['method' => 'PATCH', 'url' => '={{ $("Lead from website").item.json.body.callbacks.update }}', 'sendBody' => true, 'specifyBody' => 'json',
+                    'jsonBody' => '={"status":"contacted"}'] + $h,
+                    'name' => 'Mark as Contacted', 'type' => 'n8n-nodes-base.httpRequest', 'typeVersion' => 4.2, 'position' => [520, 0]],
+            ],
+            'connections' => [
+                'Lead from website' => ['main' => [[['node' => 'Write note on lead', 'type' => 'main', 'index' => 0]]]],
+                'Write note on lead' => ['main' => [[['node' => 'Mark as Contacted', 'type' => 'main', 'index' => 0]]]],
+            ],
+            'settings' => (object) [],
+        ];
+
+        return response()->json($wf, 200, ['Content-Disposition' => 'attachment; filename="ariful-n8n-starter-workflow.json"'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+
+    public function chatTest(Request $request)
+    {
+        $q = Str::limit(trim((string) $request->input('q')), 500, '');
+        if ($q === '') {
+            return response()->json(['reply' => 'Type a question first.']);
+        }
+
+        return response()->json(['reply' => \App\Services\ChatBot::reply('admin-test', $q, [], url('/'))]);
     }
 
     // ---------- tracking tools ----------

@@ -4,6 +4,8 @@
     $key = $r['key'];
     $tabs = ['all' => 'All', 'published' => 'Published'] + ($r['schedule'] ? ['scheduled' => 'Scheduled'] : []) + ['draft' => 'Drafts'];
     $q = fn ($s) => '/admin/'.$key.($s === 'all' ? '' : '?status='.$s).($term && $s === 'all' ? '?q='.urlencode($term) : '');
+    $hasHome = isset($r['fields']['show_home']);
+    $hasCat = isset($r['fields']['category']);
     $thumb = function ($it) { return $it->image ?? ($it->youtube_id ?? null ? 'https://i.ytimg.com/vi/'.$it->youtube_id.'/default.jpg' : null); };
 @endphp
 @push('head')
@@ -32,11 +34,11 @@ tr.dragging{opacity:.4}tr.over td{box-shadow:inset 0 2px var(--p)}
 
 <form method="post" action="/admin/{{ $key }}/bulk" id="bulkform">@csrf
   <div class="bulkbar" id="bulkbar"><b><span id="bulkn">0</span> selected</b>
-    <select name="action" class="in" required><option value="">Choose action…</option><option value="publish">Publish now</option><option value="unpublish">Move to drafts</option><option value="delete">Delete</option></select>
+    <select name="action" class="in" required><option value="">Choose action…</option><option value="publish">Publish now</option><option value="unpublish">Move to drafts</option>@if(isset($r['fields']['show_home']))<option value="home_on">Show on the home page</option><option value="home_off">Remove from the home page</option>@endif<option value="delete">Delete</option></select>
     <button class="btn s">Apply</button>
   </div>
   <div class="tscroll"><table id="ctable" data-sortable="{{ $sortable ? 1 : 0 }}" data-url="/admin/{{ $key }}/reorder">
-    <tr><th style="width:26px"></th><th style="width:30px"><input type="checkbox" id="all"></th><th></th><th>{{ $r['title'] === 'name' ? 'Name' : 'Title' }}</th><th>Status</th><th>Updated</th><th></th></tr>
+    <tr><th style="width:26px"></th><th style="width:30px"><input type="checkbox" id="all"></th><th></th><th>{{ $r['title'] === 'name' ? 'Name' : 'Title' }}</th><th>Status</th>@if($hasHome)<th>Home page</th>@endif<th>Updated</th><th></th></tr>
     @forelse($items as $it)
       @php($st = method_exists($it, 'statusKey') ? $it->statusKey() : ($it->is_published ? 'published' : 'draft'))
       @php($url = str_replace('{slug}', (string) ($it->slug ?? ''), $r['url']))
@@ -44,8 +46,9 @@ tr.dragging{opacity:.4}tr.over td{box-shadow:inset 0 2px var(--p)}
         <td><span class="grip {{ $sortable ? '' : 'off' }}" title="{{ $sortable ? 'Drag to reorder' : 'Clear filters to reorder' }}">⋮⋮</span></td>
         <td><input type="checkbox" name="ids[]" value="{{ $it->id }}" class="pick"></td>
         <td>@if($t = $thumb($it))<span class="th" style="background-image:url('{{ $t }}')"></span>@endif</td>
-        <td><a class="ttl" href="/admin/{{ $key }}/{{ $it->id }}/edit">{{ $it->{$r['title']} ?: '(no title)' }}</a>@if($it->slug ?? null)<div class="muted">{{ $url }}</div>@endif</td>
+        <td><a class="ttl" href="/admin/{{ $key }}/{{ $it->id }}/edit">{{ $it->{$r['title']} ?: '(no title)' }}</a>@if($it->slug ?? null)<div class="muted">{{ $url }}</div>@endif @if($hasCat && $it->category)<span class="pill" style="margin-top:4px">{{ $it->category }}</span>@endif</td>
         <td>@if($st === 'published')<span class="pill ok">Published</span>@elseif($st === 'scheduled')<span class="pill info" title="{{ $it->publish_at }}">{!! admin_icon('clock', 12) !!} {{ $it->publish_at->format('d M, H:i') }}</span>@else<span class="pill warn">Draft</span>@endif</td>
+        @if($hasHome)<td>@if($it->show_home)<span class="pill ok" title="Shown in the home page block">★ On home</span>@else<span class="muted">—</span>@endif</td>@endif
         <td class="muted" style="white-space:nowrap">{{ $it->updated_at?->diffForHumans() }}</td>
         <td style="white-space:nowrap;text-align:right">
           @if($key === 'forms')<a class="btn g s" href="/admin/forms/{{ $it->id }}/submissions">Submissions</a>@endif
@@ -56,7 +59,7 @@ tr.dragging{opacity:.4}tr.over td{box-shadow:inset 0 2px var(--p)}
         </td>
       </tr>
     @empty
-      <tr><td colspan="7" class="empty">{{ $term ? 'Nothing matches your search.' : 'Nothing here yet.' }}</td></tr>
+      <tr><td colspan="8" class="empty">{{ $term ? 'Nothing matches your search.' : 'Nothing here yet.' }}</td></tr>
     @endforelse
   </table></div>
 </form>

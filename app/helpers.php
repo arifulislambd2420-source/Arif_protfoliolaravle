@@ -57,6 +57,7 @@ function admin_icon(string $name, int $size = 18): string
         'edit' => '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/>',
         'logout' => '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
         'check' => '<path d="M5 12l5 5 9-10"/>',
+        'chat' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/>',
         'alert' => '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
         'layers' => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
         'globe' => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
@@ -76,4 +77,12 @@ function admin_icon(string $name, int $size = 18): string
     ];
 
     return '<svg class="ico" width="'.$size.'" height="'.$size.'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.($paths[$name] ?? $paths['file']).'</svg>';
+}
+
+/** Footer / header social icon address: the one typed in the visual editor, else the one saved in Settings → SEO → Social profiles. */
+function social_link(string $key, string $setting): string
+{
+    $v = Cms::get($key, '#');
+
+    return ($v !== '' && $v !== '#') ? $v : (string) (setting($setting) ?: '#');
 }

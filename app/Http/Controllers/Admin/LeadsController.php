@@ -41,7 +41,7 @@ class LeadsController extends Controller
         return view('admin.leads.index', [
             'view' => $view, 'status' => $status, 'items' => $items, 'cols' => $cols,
             'counts' => $counts, 'active' => $active,
-            'due' => (clone $base)->active()->whereNotIn('status', ['converted', 'closed'])->where('follow_up_at', '<=', now())->count(),
+            'due' => (clone $base)->active()->whereNotIn('status', ['converted', 'closed', 'unqualified'])->where('follow_up_at', '<=', now())->count(),
             'forms' => Form::orderBy('name')->get(['id', 'name']),
             'admins' => User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'role']),
             'sources' => Lead::whereNotNull('source')->distinct()->orderBy('source')->pluck('source'),
@@ -83,7 +83,7 @@ class LeadsController extends Controller
             $q->where('created_at', '<=', $to.' 23:59:59');
         }
         if ($r->boolean('due')) {
-            $q->whereNotIn('status', ['converted', 'closed', 'spam'])->where('follow_up_at', '<=', now());
+            $q->whereNotIn('status', ['converted', 'closed', 'unqualified', 'spam'])->where('follow_up_at', '<=', now());
         }
         if ($term = trim((string) $r->query('q', ''))) {
             $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
@@ -125,7 +125,7 @@ class LeadsController extends Controller
     public function update(Request $request, Lead $lead)
     {
         $d = $request->validate([
-            'status' => 'nullable|in:new,contacted,qualified,converted,closed,spam',
+            'status' => 'nullable|in:new,contacted,qualified,unqualified,converted,closed,spam',
             'assigned_to' => 'nullable|exists:users,id',
             'follow_up_at' => 'nullable|date',
             'clear_follow_up' => 'nullable|boolean',
@@ -154,6 +154,19 @@ class LeadsController extends Controller
         }
 
         return $request->expectsJson() ? response()->json(['ok' => true, 'status' => $lead->status]) : back()->with('ok', 'Saved');
+    }
+
+    public function payment(Request $request, Lead $lead)
+    {
+        $to = (string) $request->input('to');
+        abort_unless($lead->payment_status && in_array($to, ['paid', 'pending', 'failed'], true), 422);
+        if ($to === 'paid') {
+            \App\Services\Payments::markPaid($lead, 'confirmed by '.($request->user()?->name ?: 'admin'), null, null, $request->user()?->id);
+        } else {
+            \App\Services\Payments::markUnpaid($lead, $to, $request->user()?->id);
+        }
+
+        return back()->with('ok', $to === 'paid' ? 'Payment confirmed.' : 'Payment status updated.');
     }
 
     public function addNote(Request $request, Lead $lead)
@@ -273,7 +286,7 @@ class LeadsController extends Controller
 
         return response()->json([
             'count' => (clone $new)->count(),
-            'due' => Lead::whereNotIn('status', ['converted', 'closed', 'spam'])->where('follow_up_at', '<=', now())
+            'due' => Lead::whereNotIn('status', ['converted', 'closed', 'unqualified', 'spam'])->where('follow_up_at', '<=', now())
                 ->where(fn ($q) => $q->whereNull('assigned_to')->orWhere('assigned_to', $user->id))->count(),
             'latest' => (clone $new)->max('id'),
             'items' => (clone $new)->latest('id')->limit(5)->get()->map(fn ($l) => [
@@ -297,6 +310,8 @@ class LeadsController extends Controller
             $lead->spam_reason = null;
         }
         $lead->save();
+        \App\Services\Funnel::status($lead, $from, $to); // Meta lead-funnel event for the new stage
+        \App\Services\Automation::emit('lead.status', ['lead' => ['id' => $lead->id, 'name' => $lead->name, 'email' => $lead->email, 'phone' => $lead->phone, 'whatsapp' => \App\Services\LeadParser::waNumber($lead->phone), 'service' => $lead->service, 'from' => $from, 'status' => $to, 'admin_url' => url('/admin/leads/'.$lead->id)], 'callbacks' => \App\Services\Automation::callbacks($lead->id)]);
         $label = fn ($s) => $s === 'spam' ? 'Spam' : (Lead::STAGES[$s]['label'] ?? $s);
         $this->note($lead, 'status', $label($from).' → '.$label($to));
         ActivityLog::record($to === 'spam' ? 'lead.spam' : ($from === 'spam' ? 'lead.restore' : 'lead.status'), $lead->displayName(), ['status' => ['old' => $label($from), 'new' => $label($to)]]);

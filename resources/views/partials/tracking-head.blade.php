@@ -5,11 +5,18 @@ window.dataLayer = window.dataLayer || [];
 // One call → Meta Pixel + GA4/GTM + TikTok in the browser AND Meta CAPI/GA4 MP on the server (same event_id).
 window.track = function (event, params, id) {
   params = params || {}; id = id || (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '' + Math.random());
-  if (window.fbq) fbq(['PageView','Lead','Contact','Purchase','ViewContent','InitiateCheckout','AddToCart','CompleteRegistration','Schedule','Subscribe'].includes(event) ? 'track' : 'trackCustom', event, params, {eventID: id});
+  if (window.fbq) fbq(['PageView','Lead','Contact','Purchase','ViewContent','InitiateCheckout','AddToCart','CompleteRegistration','Schedule','Subscribe','SubmitApplication','AddPaymentInfo','Search','StartTrial','FindLocation','CustomizeProduct','AddToWishlist','Donate'].includes(event) ? 'track' : 'trackCustom', event, params, {eventID: id});
   if (window.gtag) gtag('event', event, params);
   dataLayer.push(Object.assign({event: event, event_id: id}, params));
   if (window.ttq) ttq.track(event, params, {event_id: id});
   return id;
+};
+// evt('video_play', {...}): looks the event up in Settings > Tracking (on/off, name, pages), then sends it to the browser pixels and the server.
+window.__ev = @json(\App\Services\EventMap::browser());
+window.evt = function (key, params, browserOnly) {
+  var c = (window.__ev || {})[key]; if (!c) return null;
+  if (c.pages && c.pages.length && !c.pages.some(function (p) { return location.pathname.indexOf(p) === 0; })) return null;
+  var id = track(c.name, params || {}); if (!browserOnly) trackServer(c.name, params || {}, id); return id;
 };
 window.trackServer = function (event, params, id) {
   navigator.sendBeacon('/t', new Blob([JSON.stringify({event: event, id: id, url: location.href, params: params || {}})], {type: 'application/json'}));

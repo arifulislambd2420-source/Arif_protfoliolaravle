@@ -44,6 +44,29 @@
     </div>
 
     <div class="box">
+      @if($lead->payment_status)
+      <h2>Payment</h2>
+      <dl class="kv">
+        <dt>Status</dt><dd><span class="pill {{ $lead->payment_status === 'paid' ? 'ok' : ($lead->payment_status === 'pending' ? 'warn' : 'err') }}">{{ ucfirst($lead->payment_status) }}</span>@if($lead->paid_at) <span class="muted">{{ $lead->paid_at->format('d M Y, H:i') }}</span>@endif</dd>
+        <dt>Method</dt><dd>{{ ucfirst((string) $lead->payment_method) }}</dd>
+        @if($lead->payment_amount)<dt>Amount</dt><dd>{{ \App\Services\Payments::money($lead->payment_amount) }}</dd>@endif
+        @if($lead->payment_sender)<dt>Paid from</dt><dd>{{ $lead->payment_sender }}</dd>@endif
+        @if($lead->payment_ref)<dt>Transaction ID</dt><dd>{{ $lead->payment_ref }}</dd>@endif
+        @if($lead->pay_token)<dt>Customer page</dt><dd><a href="/pay/{{ $lead->pay_token }}/status" target="_blank">Open order page</a></dd>@endif
+      </dl>
+      <form method="post" action="/admin/leads/{{ $lead->id }}/payment" class="row" style="gap:8px;margin:8px 0 18px">@csrf
+        @if($lead->payment_status !== 'paid')<button class="btn s" name="to" value="paid" onclick="return confirm('Confirm that you received this payment?')">✓ Confirm payment received</button>@endif
+        @if($lead->payment_status === 'paid')<button class="btn g s" name="to" value="pending" onclick="return confirm('Mark this order as not paid again?')">Mark as unpaid</button>@endif
+        @if($lead->payment_status === 'pending')<button class="btn g s" name="to" value="failed">Payment not received</button>@endif
+      </form>
+      @endif
+      @if($lead->fulfil_status)
+      <h2>Request progress <span class="muted" style="font-weight:400">&middot; {{ L::KINDS[$lead->order_kind] ?? 'Service' }}</span></h2>
+      <form method="post" action="/admin/requests/{{ $lead->id }}/status" class="stagebar" style="margin:6px 0 4px">@csrf
+        @foreach(L::FULFIL as $k => $m)<button name="to" value="{{ $k }}" class="{{ $lead->fulfil_status === $k ? 'on' : '' }}" @if($k === 'completed' && $lead->fulfil_status !== 'completed') onclick="return confirm('Mark as Completed? This sends the Purchase event (once).')" @endif>{{ $m['label'] }}</button>@endforeach
+      </form>
+      <p class="muted" style="margin:0 0 18px">@if($lead->purchase_sent_at)Purchase event sent {{ $lead->purchase_sent_at->format('d M Y, H:i') }}.@else The Purchase event is sent when you mark this Completed.@endif <a href="/admin/requests">All requests &rarr;</a></p>
+      @endif
       <h2>What they sent</h2>
       <dl class="kv">
         @foreach($lead->data as $k => $v)

@@ -13,8 +13,9 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        User::updateOrCreate(['email' => env('ADMIN_EMAIL', 'admin@arifulislambd.com')], [
-            'name' => 'Ariful Islam', 'password' => bcrypt(env('ADMIN_PASSWORD', 'change-me-now')),
+        // the first admin is the Super Admin; an admin that already exists is never touched (its password and role stay as they are)
+        User::firstOrCreate(['email' => env('ADMIN_EMAIL', 'admin@arifulislambd.com')], [
+            'name' => 'Ariful Islam', 'password' => bcrypt(env('ADMIN_PASSWORD', 'change-me-now')), 'role' => 'super_admin', 'is_active' => true,
         ]);
         Form::firstOrCreate(['slug' => 'contact'], [
             'name' => 'Contact', 'button_text' => 'Send message', 'track_event' => 'Lead',

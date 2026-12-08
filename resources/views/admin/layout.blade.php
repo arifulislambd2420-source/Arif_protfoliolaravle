@@ -19,6 +19,8 @@
         return $g;
     })->filter(fn ($g) => $g['items'])->values()->all();
     $newLeads = $can('/admin/leads') ? \App\Models\FormSubmission::where('status', 'new')->whereNull('seen_at')->count() : 0;
+    $openReq = $can('/admin/requests') ? \App\Models\FormSubmission::whereIn('fulfil_status', ['pending'])->where('status', '!=', 'spam')->count() : 0;
+    $unreadChats = $can('/admin/chats') ? \Illuminate\Support\Facades\DB::table('chat_messages')->where('role', 'user')->whereNull('seen_at')->distinct()->count('session_id') : 0;
     $commands = $can('/admin') ? [['Dashboard', '/admin', 'home', 'Go to']] : [];
     foreach ($menu as $g) { foreach ($g['items'] as $i) { $commands[] = [$i[0], $i[1], $i[2], $g['label']]; } }
     $commands[] = ['My account', '/admin/account', 'user', 'Go to'];
@@ -36,7 +38,7 @@
           <button type="button">{!! admin_icon($g['icon'], 15) !!}<span>{{ $g['label'] }}</span><span class="chev">{!! admin_icon('chevron', 14) !!}</span></button>
           <div class="items">
             @foreach($g['items'] as $i)
-              <a class="nav-a {{ request()->is(...$i[3]) ? 'on' : '' }}" href="{{ $i[1] }}">{!! admin_icon($i[2]) !!} {{ $i[0] }}@if($i[1] === '/admin/leads' && $newLeads)<span class="badge" title="New, not opened yet">{{ $newLeads }}</span>@endif</a>
+              <a class="nav-a {{ request()->is(...$i[3]) ? 'on' : '' }}" href="{{ $i[1] }}">{!! admin_icon($i[2]) !!} {{ $i[0] }}@if($i[1] === '/admin/leads' && $newLeads)<span class="badge" title="New, not opened yet">{{ $newLeads }}</span>@endif @if($i[1] === '/admin/requests' && $openReq)<span class="badge" title="Pending requests">{{ $openReq }}</span>@endif @if($i[1] === '/admin/chats' && $unreadChats)<span class="badge" title="Chats with unread messages">{{ $unreadChats }}</span>@endif</a>
             @endforeach
           </div>
         </div>
@@ -76,7 +78,7 @@
 <script>
 window.ADMIN = {
   commands: @json($commands),
-  icons: {@foreach(['home','pen','book','video','form','upload','globe','inbox','mail','brush','file','image','megaphone','sliders','search','user','users','shield','activity'] as $n)"{{ $n }}": {!! json_encode(admin_icon($n, 16)) !!},@endforeach},
+  icons: {@foreach(['home','pen','book','video','form','upload','globe','inbox','mail','brush','file','image','megaphone','sliders','search','user','users','shield','activity','chat','check'] as $n)"{{ $n }}": {!! json_encode(admin_icon($n, 16)) !!},@endforeach},
   flash: @json(['ok' => session('ok'), 'err' => session('err') ?: ($errors->any() ? $errors->first() : null)])
 };
 </script>

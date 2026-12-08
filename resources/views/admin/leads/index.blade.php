@@ -23,7 +23,7 @@
 .lname{font-weight:700;color:var(--ink);text-decoration:none}
 .lname:hover{color:var(--p)}
 tr.unseen td:first-child{box-shadow:inset 3px 0 var(--p)}
-.board{display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px;align-items:start}
+.board{display:grid;grid-template-columns:repeat(6,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px;align-items:start}
 .col{background:var(--soft);border-radius:14px;padding:10px;min-height:160px}
 .col.over{outline:2px dashed var(--p);outline-offset:-4px}
 .col h3{margin:2px 4px 10px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
@@ -88,9 +88,9 @@ tr.unseen td:first-child{box-shadow:inset 3px 0 var(--p)}
           </td>
           <td class="muted">{{ $l->form?->name ?? '—' }}</td>
           <td class="muted">{{ $l->source ?: '—' }}@if($l->medium)<div>{{ $l->medium }}</div>@endif</td>
-          <td><span class="pill {{ $l->statusColor() }}">{{ $l->statusLabel() }}</span></td>
+          <td><span class="pill {{ $l->statusColor() }}">{{ $l->statusLabel() }}</span>@if($l->payment_status)<br><span class="pill {{ $l->payment_status === 'paid' ? 'ok' : ($l->payment_status === 'pending' ? 'warn' : 'err') }}" style="margin-top:4px">{{ $l->payment_status === 'paid' ? 'Paid' : ucfirst($l->payment_status) }}</span>@endif</td>
           <td class="muted">{{ $l->assignee?->name ?? '—' }}</td>
-          <td class="muted" style="white-space:nowrap">@if($l->follow_up_at)<span style="{{ $l->follow_up_at->isPast() && ! in_array($l->status, ['converted','closed','spam']) ? 'color:var(--warn);font-weight:700' : '' }}">{{ $l->follow_up_at->format('d M, H:i') }}</span>@else — @endif</td>
+          <td class="muted" style="white-space:nowrap">@if($l->follow_up_at)<span style="{{ $l->follow_up_at->isPast() && ! in_array($l->status, ['converted','closed','unqualified','spam']) ? 'color:var(--warn);font-weight:700' : '' }}">{{ $l->follow_up_at->format('d M, H:i') }}</span>@else — @endif</td>
           <td class="muted" style="white-space:nowrap" title="{{ $l->created_at }}">{{ $l->created_at->diffForHumans() }}</td>
           <td style="white-space:nowrap">@include('admin.leads._quick', ['l' => $l])</td>
         </tr>
@@ -110,7 +110,7 @@ tr.unseen td:first-child{box-shadow:inset 3px 0 var(--p)}
             <div class="t"><a class="lname" href="/admin/leads/{{ $l->id }}">{{ $l->displayName() }}</a>@if($l->status === 'new' && ! $l->seen_at)<span class="pill info">new</span>@endif</div>
             @if($l->service)<small>{{ \Illuminate\Support\Str::limit($l->service, 40) }}</small><br>@endif
             <small>{{ $l->form?->name }} · {{ $l->created_at->diffForHumans() }}</small>
-            @if($l->follow_up_at && $l->follow_up_at->isPast() && ! in_array($l->status, ['converted','closed']))<div style="color:var(--warn);font-size:12px;font-weight:700;margin-top:3px">Follow-up due</div>@endif
+            @if($l->follow_up_at && $l->follow_up_at->isPast() && ! in_array($l->status, ['converted','closed','unqualified']))<div style="color:var(--warn);font-size:12px;font-weight:700;margin-top:3px">Follow-up due</div>@endif
             <div style="margin-top:7px">@include('admin.leads._quick', ['l' => $l])</div>
           </div>
         @endforeach
