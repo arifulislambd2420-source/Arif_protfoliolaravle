@@ -2,6 +2,9 @@
 
 return [
 
+    // secret for /deploy/finish (see DEPLOY.md). Empty = that address is switched off.
+    'deploy_token' => env('DEPLOY_TOKEN'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name

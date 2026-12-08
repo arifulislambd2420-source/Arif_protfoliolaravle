@@ -30,6 +30,15 @@ class BackupController extends Controller
         return redirect('/admin/backup')->with('ok', "Backup created: $name".($gone ? " ($gone old backup(s) removed)" : ''));
     }
 
+    /** The same steps as php artisan deploy:finish — for after a deploy (Super Admin only). */
+    public function finishDeploy()
+    {
+        $lines = \App\Services\Deploy::finish();
+        ActivityLog::record('deploy.finish', 'Run after deploy (admin button)');
+
+        return redirect('/admin/backup')->with('ok', implode('  ', $lines));
+    }
+
     public function download(string $name)
     {
         $path = BackupService::path($name);

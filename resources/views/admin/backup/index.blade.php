@@ -55,4 +55,9 @@
   <p><code>php artisan cms:backup</code></p>
   <p class="muted" style="margin-bottom:0">Options: <code>--keep=10</code> how many to keep · <code>--no-leads</code> · <code>--no-media</code> · <code>--secrets</code>. It is also registered to run weekly when your server's scheduler (<code>php artisan schedule:run</code> every minute) is on.</p>
 </div>
+<div class="box">
+  <h2>After a deploy</h2>
+  <p class="muted" style="margin-top:-6px">Run this once after new code has been put on the server. It adds any new database tables or columns (nothing is deleted or changed), links the uploads folder if needed and clears the caches. Take a backup first if you like.</p>
+  <form method="post" action="/admin/backup/finish-deploy">@csrf<button class="btn" type="submit">Run after-deploy steps</button></form>
+</div>
 @endsection

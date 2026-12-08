@@ -65,7 +65,25 @@ Route::prefix('account')->group(function () {
         Route::post('/logout', [$A, 'logout']);
     });
 });
-Route::get('/sitemap.xml', [SeoController::class, 'sitemap']);
+// After a deploy, when the admin itself may be broken: open /deploy/finish?token=YOUR_DEPLOY_TOKEN once (see DEPLOY.md).
+// Answers 404 unless DEPLOY_TOKEN in .env is set (16+ characters) and matches.
+Route::get('/deploy/finish', function (\Illuminate\Http\Request $r) {
+    abort_unless(\App\Services\Deploy::allowed($r->query('token', $r->header('X-Deploy-Token'))), 404);
+    $lines = \App\Services\Deploy::finish();
+    \App\Models\ActivityLog::record('deploy.finish', 'Run after deploy (token)');
+
+    return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex']);
+})->middleware('throttle:5,1');
+// Uploads still open if the public/storage link is missing on the server (the link is faster, so it wins when it exists).
+if (! file_exists(public_path('storage'))) {
+    Route::get('/storage/{path}', function (string $path) {
+        $base = realpath(storage_path('app/public'));
+        $file = $base ? realpath($base.DIRECTORY_SEPARATOR.$path) : false;
+        abort_unless($file && str_starts_with($file, $base.DIRECTORY_SEPARATOR) && is_file($file), 404);
+
+        return response()->file($file, ['Cache-Control' => 'public, max-age=86400']);
+    })->where('path', '.*');
+}Route::get('/sitemap.xml', [SeoController::class, 'sitemap']);
 Route::get('/robots.txt', [SeoController::class, 'robots']);
 Route::post('/f/{form:slug}', [FormController::class, 'submit'])->middleware('throttle:form')->name('form.submit');
 Route::post('/courses/{course:slug}/unlock', [P::class, 'unlock'])->middleware('throttle:unlock');
@@ -108,6 +126,7 @@ Route::prefix('admin')->middleware(['auth', 'admin.access'])->group(function () 
     // backup & restore (Super Admin only: "backup" is not in AdminAccess::MAP)
     Route::get('/backup', [BackupController::class, 'index']);
     Route::post('/backup', [BackupController::class, 'create']);
+    Route::post('/backup/finish-deploy', [BackupController::class, 'finishDeploy'])->middleware('throttle:5,1');
     Route::post('/backup/upload', [BackupController::class, 'upload'])->middleware('throttle:10,1');
     Route::get('/backup/download/{name}', [BackupController::class, 'download']);
     Route::get('/backup/restore/{name}', [BackupController::class, 'restoreForm']);

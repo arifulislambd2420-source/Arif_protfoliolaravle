@@ -79,7 +79,7 @@ class AdminController extends Controller
         if ($unused) {
             $add('info', "$unused unused file(s) in the media library", '/admin/media?type=unused');
         }
-        if (env('ADMIN_PASSWORD') === 'change-me-now') {
+        if (\Illuminate\Support\Facades\Hash::check('change-me-now', (string) auth()->user()->password)) {
             $add('warn', 'The admin password is still the default â€” change it', null);
         }
         if (! auth()->user()->hasTwoFactor()) {

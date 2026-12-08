@@ -1,0 +1,20 @@
+# Shared hosting with the domain pointing at the project folder (public_html): send everything into /public.
+# Local (Laragon) and hosts whose document root is already /public never read this file, so it is harmless there.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # keep the Authorization header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # private project files are never served
+    RewriteRule ^(\.env|\.git|artisan|composer\.(json|lock)|DEPLOY\.md)(/|$) - [F,L]
+
+    # everything else lives in /public (its own .htaccess then runs Laravel)
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
