@@ -34,5 +34,8 @@ class DatabaseSeeder extends Seeder
         ]);
         Video::firstOrCreate(['youtube_url' => 'https://youtu.be/3qPpBN9uPtM'], ['title' => 'Free tutorial', 'category' => 'Facebook Ads']);
         Post::firstOrCreate(['slug' => 'welcome'], ['title' => 'Welcome to my blog', 'excerpt' => 'Demo post — edit it in Admin → Blog Posts.', 'body' => '<p>Hello!</p>[form contact]']);
+
+        // blog posts written for the site (each one is only created if its slug is new)
+        $this->call(WebsiteLaunchChecklistPostSeeder::class);
     }
 }
