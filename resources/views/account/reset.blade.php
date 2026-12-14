@@ -6,7 +6,7 @@
 <h1>New password</h1>
 <p class="lead">For {{ $c->email }}</p>
 <form method="post" action="{{ $action }}" novalidate>@csrf
-  <label class="ac-f ac-pw">New password<input type="password" name="password" autocomplete="new-password" required autofocus placeholder="At least 8 characters"><button type="button" data-showpw>Show</button></label>
+  <label class="ac-f ac-pw">New password<input type="password" name="password" autocomplete="new-password" required autofocus placeholder="At least 8 characters">@include('account.partials.eye')</label>
   <label class="ac-f">Repeat new password<input type="password" name="password_confirmation" autocomplete="new-password" required></label>
   <button class="ac-btn" type="submit">Save new password</button>
 </form>

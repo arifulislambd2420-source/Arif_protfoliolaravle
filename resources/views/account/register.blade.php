@@ -17,7 +17,7 @@
   </div>
   <label class="ac-ck" style="margin-top:-6px"><input type="checkbox" name="wa_same" value="1" id="acSame" @checked(old('wa_same'))> My WhatsApp number is the same as my phone number</label>
   <div class="ac-2">
-    <label class="ac-f ac-pw">Password *<input type="password" name="password" autocomplete="new-password" required placeholder="At least 8 characters"><button type="button" data-showpw>Show</button>@error('password')<span class="er">{{ $message }}</span>@enderror</label>
+    <label class="ac-f ac-pw">Password *<input type="password" name="password" autocomplete="new-password" required placeholder="At least 8 characters">@include('account.partials.eye')@error('password')<span class="er">{{ $message }}</span>@enderror</label>
     <label class="ac-f">Repeat password *<input type="password" name="password_confirmation" autocomplete="new-password" required placeholder="Type it again"></label>
   </div>
   <label class="ac-ck"><input type="checkbox" name="agree" value="1" @checked(old('agree')) required><span>I agree to the <a href="/terms-and-conditions" target="_blank">Terms &amp; Conditions</a> and the <a href="/privacy-policy" target="_blank">Privacy Policy</a>.</span></label>

@@ -40,6 +40,7 @@ class SettingsController extends Controller
             'general' => [
                 'site_name' => ['text', 'nullable|string|max:120'], 'site_description' => ['textarea', 'nullable|string|max:320'],
                 'whatsapp' => ['text', 'nullable|string|max:40'], 'favicon' => ['image'],
+                'login_photo' => ['image'], 'login_bg' => ['image'],
             ],
             'theme' => ['theme' => ['theme']] + collect(self::COLORS)->mapWithKeys(fn ($c) => [$c => ['color']])->all()
                 + ['custom_css' => ['textarea', 'nullable|string|max:50000']],

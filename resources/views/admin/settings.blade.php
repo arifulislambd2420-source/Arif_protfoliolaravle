@@ -39,6 +39,17 @@
       <input type="file" name="favicon" accept="image/*"></label>
   </div>
 
+  <div class="box" style="max-width:760px">
+    <h2>Login page</h2>
+    <p class="muted" style="margin-top:0">Pictures for the customer login, register and password pages. Leave them empty to use your portrait and the animated background.</p>
+    <label class="f">Photo next to the login box <span class="muted">(a portrait or a nice marketing picture — about 800×600 or taller works best)</span>
+      @if(setting('login_photo'))<span class="row" style="margin:6px 0"><img src="{{ setting('login_photo') }}" style="height:70px;border-radius:8px"><label class="ck muted"><input type="checkbox" name="login_photo_remove" value="1"> Remove</label></span>@endif
+      <input type="file" name="login_photo" accept="image/*"></label>
+    <label class="f">Full-page background picture <span class="muted">(optional — wide picture, 1920×1080. Without it the page uses the moving colour background.)</span>
+      @if(setting('login_bg'))<span class="row" style="margin:6px 0"><img src="{{ setting('login_bg') }}" style="height:60px;border-radius:8px"><label class="ck muted"><input type="checkbox" name="login_bg_remove" value="1"> Remove</label></span>@endif
+      <input type="file" name="login_bg" accept="image/*"></label>
+  </div>
+
 @elseif($tab === 'theme')
   <div class="box" style="max-width:760px">
     <h2>Color template</h2>
