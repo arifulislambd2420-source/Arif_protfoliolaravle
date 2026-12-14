@@ -61,13 +61,16 @@ class AdminAccess
     {
         $user = $request->user();
         if (! $user) {
+            // with a private sign-in address the admin simply "does not exist" for visitors (the address is never revealed)
+            abort_if(\App\Http\Controllers\Admin\AuthController::customPath() !== '', 404);
+
             return redirect()->route('login');
         }
         if (! $user->is_active) {
             auth()->logout();
             $request->session()->invalidate();
 
-            return redirect()->route('login')->withErrors(['email' => 'This account is disabled.']);
+            return redirect(\App\Http\Controllers\Admin\AuthController::loginUrl())->withErrors(['email' => 'This account is disabled.']);
         }
         if (! self::permits($user, $request->path())) {
             if ($request->expectsJson()) {

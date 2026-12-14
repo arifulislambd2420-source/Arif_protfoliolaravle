@@ -50,6 +50,16 @@
       <input type="file" name="login_bg" accept="image/*"></label>
   </div>
 
+  <div class="box" style="max-width:760px">
+    <h2>Admin sign-in address</h2>
+    <p class="muted" style="margin-top:0">Hide your admin door. With a private address saved, <code>/admin/login</code> (and <code>/admin</code> for visitors) answers “page not found”, so strangers and bots cannot find the sign-in page. Customers still log in at <code>/account/login</code>.</p>
+    @php($__lp = \App\Http\Controllers\Admin\AuthController::customPath())
+    <label class="f">Private address <span class="muted">(4–40 small letters, numbers, - or _ — leave empty for the normal <code>/admin/login</code>)</span>
+      <span class="row" style="gap:6px;margin-top:6px;align-items:center"><span class="muted" style="white-space:nowrap">{{ rtrim(url('/'), '/') }}/</span><input name="admin_login_path" value="{{ $v('admin_login_path') }}" maxlength="40" placeholder="for example my-private-door" autocomplete="off" spellcheck="false"></span></label>
+    @if($__lp !== '')<p style="margin:8px 0 0">Your sign-in page now: <a href="{{ url('/'.$__lp) }}" target="_blank" rel="noopener"><b>{{ url('/'.$__lp) }}</b></a> <span class="muted">— save this link somewhere safe.</span></p>@endif
+    <p class="muted" style="margin:8px 0 0">Forgot it? Ask your developer to run <code>php artisan admin:login-reset</code> on the server.</p>
+  </div>
+
 @elseif($tab === 'theme')
   <div class="box" style="max-width:760px">
     <h2>Color template</h2>

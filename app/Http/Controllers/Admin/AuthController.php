@@ -12,13 +12,57 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    public function show()
+    /** The private sign-in address chosen in Settings → General (empty = the normal /admin/login). */
+    public static function customPath(): string
     {
+        return strtolower(trim((string) setting('admin_login_path', '')));
+    }
+
+    /** Where the admin sign-in page lives right now. */
+    public static function loginUrl(): string
+    {
+        $p = self::customPath();
+
+        return $p !== '' ? '/'.$p : '/admin/login';
+    }
+
+    /** With a private address saved, the old /admin/login answers 404 so nobody can find the door by guessing. */
+    private function hideDefault(Request $request): void
+    {
+        abort_if(self::customPath() !== '' && $request->is('admin/login'), 404);
+    }
+
+    /** Only the exact saved address opens the page; any other single-word address stays a normal 404. */
+    private function onlyCustom(string $loginPath): void
+    {
+        $p = self::customPath();
+        abort_unless($p !== '' && hash_equals($p, strtolower($loginPath)), 404);
+    }
+
+    public function customShow(Request $request, string $loginPath)
+    {
+        $this->onlyCustom($loginPath);
+
+        return $this->show($request);
+    }
+
+    public function customLogin(Request $request, string $loginPath)
+    {
+        $this->onlyCustom($loginPath);
+
+        return $this->login($request);
+    }
+
+    public function show(Request $request)
+    {
+        $this->hideDefault($request);
+
         return view('admin.login');
     }
 
     public function login(Request $request)
     {
+        $this->hideDefault($request);
         $cred = $request->validate(['email' => 'required|email', 'password' => 'required']);
         $user = User::where('email', $cred['email'])->first();
 
@@ -44,14 +88,20 @@ class AuthController extends Controller
 
     public function challenge(Request $request)
     {
-        return $this->pending($request) ? view('admin.two-factor') : redirect()->route('login');
+        if ($this->pending($request)) {
+            return view('admin.two-factor');
+        }
+        // with a private sign-in address, a stranger opening /admin/2fa must not be pointed to it
+        abort_if(self::customPath() !== '', 404);
+
+        return redirect()->route('login');
     }
 
     public function verify(Request $request)
     {
         $p = $this->pending($request);
         if (! $p) {
-            return redirect()->route('login')->withErrors(['email' => 'Your sign-in timed out. Please start again.']);
+            return redirect(self::loginUrl())->withErrors(['email' => 'Your sign-in timed out. Please start again.']);
         }
         $user = User::find($p['id']);
         $code = trim((string) $request->input('code'));

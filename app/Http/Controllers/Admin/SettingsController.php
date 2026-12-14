@@ -31,6 +31,9 @@ class SettingsController extends Controller
         'social_tiktok' => 'TikTok', 'social_linkedin' => 'LinkedIn', 'social_x' => 'X (Twitter)',
     ];
 
+    /** Top-level addresses the site (or the server) already uses: a private sign-in address may not be one of these. */
+    public const RESERVED_PATHS = 'admin,account,login,logout,register,about,services,projects,case-studies,products,reviews,blog,courses,videos,pay,chat,api,storage,deploy,sitemap,robots,privacy-policy,terms-and-conditions,cookie-policy,css,js,images,build,vendor,fonts,favicon,index,wp-admin,wp-login,dashboard,user,users';
+
     public const COLORS = ['color_p', 'color_pd', 'color_soft', 'color_amber', 'color_ink', 'color_muted', 'color_bg', 'color_dark'];
 
     /** @return array<string, array{0:string, 1?:string}> field => [type, validation rule] for one tab */
@@ -41,6 +44,8 @@ class SettingsController extends Controller
                 'site_name' => ['text', 'nullable|string|max:120'], 'site_description' => ['textarea', 'nullable|string|max:320'],
                 'whatsapp' => ['text', 'nullable|string|max:40'], 'favicon' => ['image'],
                 'login_photo' => ['image'], 'login_bg' => ['image'],
+                // private address for the admin sign-in; words that already belong to the site can never be used
+                'admin_login_path' => ['text', ['nullable', 'regex:/^[a-z0-9][a-z0-9_-]{3,39}$/', 'not_in:'.self::RESERVED_PATHS]],
             ],
             'theme' => ['theme' => ['theme']] + collect(self::COLORS)->mapWithKeys(fn ($c) => [$c => ['color']])->all()
                 + ['custom_css' => ['textarea', 'nullable|string|max:50000']],
@@ -101,6 +106,8 @@ class SettingsController extends Controller
     }
 
     protected const MESSAGES = [
+        'admin_login_path.regex' => 'Use 4–40 small letters, numbers, - or _ (for example my-private-door). No spaces or slashes.',
+        'admin_login_path.not_in' => 'That word is already used by the website. Pick a different one.',
         'meta_pixel_id.regex' => 'The Meta Pixel ID is only digits (for example 1234567890123456).',
         'meta_test_code.regex' => 'The test event code is letters and numbers only (for example TEST12345).',
         'gtm_id.regex' => 'The GTM ID looks like GTM-XXXXXXX.',
@@ -144,6 +151,9 @@ class SettingsController extends Controller
             if ($request->has($k)) {
                 $request->merge([$k => trim((string) $request->input($k))]);
             }
+        }
+        if ($request->has('admin_login_path')) { // "/My-Login/" → "my-login"
+            $request->merge(['admin_login_path' => strtolower(trim((string) $request->input('admin_login_path'), " \t\n\r\0\x0B/"))]);
         }
         $rules = [];
         foreach ($fields as $k => $def) {

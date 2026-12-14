@@ -8,5 +8,5 @@
   <label>Code<input class="in" name="code" inputmode="text" autocomplete="one-time-code" autofocus required placeholder="123456" style="letter-spacing:3px;font-size:18px;text-align:center"></label>
   <button class="btn">Verify</button>
 </form>
-<a class="alt" href="/admin/login">← Back to sign in</a>
+<a class="alt" href="{{ \App\Http\Controllers\Admin\AuthController::loginUrl() }}">← Back to sign in</a>
 @endsection

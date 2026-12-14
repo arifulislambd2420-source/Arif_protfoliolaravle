@@ -237,3 +237,8 @@ Route::prefix('admin')->middleware(['auth', 'admin.access'])->group(function () 
     Route::post('/{res}/{id}/duplicate', [ContentController::class, 'duplicate']);
     Route::post('/{res}/{id}/restore/{rev}', [ContentController::class, 'restore']);
 });
+
+// A private address for the admin sign-in (Settings > General > Admin sign-in address).
+// Registered LAST so every real page wins; the saved address is read per request, so it also works with cached routes.
+Route::get('/{loginPath}', [AuthController::class, 'customShow'])->where('loginPath', '[A-Za-z0-9_-]{4,40}');
+Route::post('/{loginPath}', [AuthController::class, 'customLogin'])->where('loginPath', '[A-Za-z0-9_-]{4,40}')->middleware('throttle:6,1');
