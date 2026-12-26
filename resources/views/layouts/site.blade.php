@@ -33,11 +33,7 @@
 <meta property="og:site_name" content="{{ $siteName }}">
 <meta name="twitter:card" content="{{ $shareImg ? 'summary_large_image' : 'summary' }}">
 @include('partials.seo-head')
-@if(setting('favicon'))
-<link rel="icon" href="{{ setting('favicon') }}"><link rel="apple-touch-icon" href="{{ setting('favicon') }}">
-@else
-<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-@endif
+@include('partials.favicon')
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Playfair+Display:wght@700;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/site.css?v={{ filemtime(public_path('css/site.css')) }}">

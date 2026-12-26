@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>Visual Editor — {{ $pages[$path] ?? $path }}</title>
+@include('partials.favicon')
 <link rel="stylesheet" href="/css/visual-editor.css?v={{ filemtime(public_path('css/visual-editor.css')) }}">
 <link rel="stylesheet" href="/css/media-picker.css?v={{ filemtime(public_path('css/media-picker.css')) }}">
 </head>
