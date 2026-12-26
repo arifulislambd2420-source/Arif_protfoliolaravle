@@ -29,9 +29,7 @@
     var img = e.target.closest('[data-edit-img]'), link = e.target.closest('[data-edit-link]');
     if (img) {
       e.preventDefault(); e.stopPropagation(); imgKey = img.dataset.editImg; imgEl = img;
-      var u = prompt('Paste an image URL, or leave empty and press OK to upload a file:', img.getAttribute('src'));
-      if (u === null) return;
-      if (u && u !== img.getAttribute('src')) { img.src = u; save('/admin/inline', {key: imgKey, value: u}); } else if (!u) document.getElementById('cms-file').click();
+      MediaPicker.open({type: 'image', onSelect: function (m) { imgEl.src = m.url; save('/admin/inline', {key: imgKey, value: m.url}); }});
       return;
     }
     if (link) {
@@ -42,10 +40,5 @@
       }
     }
   }, true);
-  document.getElementById('cms-file').onchange = function () {
-    if (!this.files[0]) return; var fd = new FormData(); fd.append('key', imgKey); fd.append('file', this.files[0]);
-    save('/admin/inline/image', fd, true).then(function (j) { if (j && j.url) imgEl.src = j.url; });
-    this.value = '';
-  };
   try { if (localStorage.cmsEdit) setMode(true); } catch (e) {}
 })();

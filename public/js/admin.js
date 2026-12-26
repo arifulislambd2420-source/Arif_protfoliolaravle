@@ -103,8 +103,16 @@
     if (!window.MediaPicker) return;
     MediaPicker.open({type: 'image', onSelect: function (m) {
       input.value = m.url;
+      var remove = document.getElementById(b.dataset.pick + '_remove'); if (remove) remove.checked = false;
       if (prev) { prev.src = m.url; prev.style.display = ''; }
     }});
+  });
+
+  // a pasted image address shows its preview straight away
+  document.addEventListener('change', function (e) {
+    if (!e.target.matches('[data-image-url]')) return;
+    var prev = document.getElementById(e.target.id + '_prev'), url = e.target.value.trim();
+    if (prev) { prev.src = url; prev.style.display = url ? '' : 'none'; }
   });
 
   // ---------- notification bell (new leads + follow-ups) ----------

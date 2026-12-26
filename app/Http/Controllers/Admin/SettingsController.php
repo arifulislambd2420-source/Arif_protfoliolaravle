@@ -238,6 +238,12 @@ class SettingsController extends Controller
                         }
                     } elseif ($request->boolean($k.'_remove')) {
                         $new[$k] = '';
+                    } elseif ($request->has($k.'_url')) { // picked from the library or pasted
+                        $url = trim((string) $request->input($k.'_url'));
+                        if ($url !== '' && $url !== (string) setting($k, '') && ! preg_match('~^(https?://|/(?!/))[^\s"\'<>\\\\]*$~i', $url)) {
+                            return back()->withErrors([$k => 'The image address must start with https:// (or / for a file on this site).'])->withInput();
+                        }
+                        $new[$k] = $url;
                     }
                     break;
                 case 'color':

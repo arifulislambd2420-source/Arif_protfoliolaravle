@@ -34,20 +34,14 @@
     <label class="f">Site name<input name="site_name" value="{{ $v('site_name') }}" maxlength="120"></label>
     <label class="f">Short description <span class="muted">(shown by Google under your site name — about 150 characters)</span><textarea name="site_description" rows="3" maxlength="320">{{ $v('site_description') }}</textarea></label>
     <label class="f">WhatsApp number <span class="muted">(with country code, digits only)</span><input name="whatsapp" value="{{ $v('whatsapp') }}" maxlength="40"></label>
-    <label class="f">Favicon <span class="muted">(the small icon in the browser tab)</span>
-      @if(setting('favicon'))<span class="row" style="margin:6px 0"><img src="{{ setting('favicon') }}" style="height:32px;border-radius:6px"><label class="ck muted"><input type="checkbox" name="favicon_remove" value="1"> Remove</label></span>@endif
-      <input type="file" name="favicon" accept="image/*"></label>
+    @include('admin.partials.image-field', ['name' => 'favicon', 'label' => 'Favicon', 'hint' => '(the small icon in the browser tab)'])
   </div>
 
   <div class="box" style="max-width:760px">
     <h2>Login page</h2>
     <p class="muted" style="margin-top:0">Pictures for the customer login, register and password pages. Leave them empty to use your portrait and the animated background.</p>
-    <label class="f">Photo next to the login box <span class="muted">(a portrait or a nice marketing picture — about 800×600 or taller works best)</span>
-      @if(setting('login_photo'))<span class="row" style="margin:6px 0"><img src="{{ setting('login_photo') }}" style="height:70px;border-radius:8px"><label class="ck muted"><input type="checkbox" name="login_photo_remove" value="1"> Remove</label></span>@endif
-      <input type="file" name="login_photo" accept="image/*"></label>
-    <label class="f">Full-page background picture <span class="muted">(optional — wide picture, 1920×1080. Without it the page uses the moving colour background.)</span>
-      @if(setting('login_bg'))<span class="row" style="margin:6px 0"><img src="{{ setting('login_bg') }}" style="height:60px;border-radius:8px"><label class="ck muted"><input type="checkbox" name="login_bg_remove" value="1"> Remove</label></span>@endif
-      <input type="file" name="login_bg" accept="image/*"></label>
+    @include('admin.partials.image-field', ['name' => 'login_photo', 'label' => 'Photo next to the login box', 'hint' => '(a portrait or a nice marketing picture — about 800×600 or taller works best)'])
+    @include('admin.partials.image-field', ['name' => 'login_bg', 'label' => 'Full-page background picture', 'hint' => '(optional — wide picture, 1920×1080. Without it the page uses the moving colour background.)'])
   </div>
 
   <div class="box" style="max-width:760px">
@@ -87,9 +81,7 @@
       <div class="box">
         <h2>Search engines</h2>
         <label class="f">Add to every page title <span class="muted">(for example “| Ariful Islam” — leave empty for none)</span><input name="seo_title_suffix" value="{{ $v('seo_title_suffix') }}" maxlength="60" placeholder="| {{ setting('site_name', 'Your name') }}"></label>
-        <label class="f">Default share picture <span class="muted">(shown when a page is shared on Facebook, WhatsApp or X and has no picture of its own — 1200×630 works best)</span>
-          @if(setting('seo_og_image'))<span class="row" style="margin:6px 0"><img src="{{ setting('seo_og_image') }}" style="height:60px;border-radius:8px"><label class="ck muted"><input type="checkbox" name="seo_og_image_remove" value="1"> Remove</label></span>@endif
-          <input type="file" name="seo_og_image" accept="image/*"></label>
+        @include('admin.partials.image-field', ['name' => 'seo_og_image', 'label' => 'Default share picture', 'hint' => '(shown when a page is shared on Facebook, WhatsApp or X and has no picture of its own — 1200×630 works best)'])
         <label class="ck" style="margin:8px 0"><input type="checkbox" name="seo_noindex" value="1" @checked($v('seo_noindex')) style="width:auto;margin:0"> <span><b>Hide the whole site from search engines</b> <span class="muted">— use while the site is being built; turn off before launch</span></span></label>
         <label class="f">Extra robots.txt rules <span class="muted">(one per line, e.g. <code>Disallow: /private</code>. The sitemap line and /admin are added for you.)</span><textarea name="robots_extra" rows="3" style="font-family:ui-monospace,Consolas,monospace;font-size:13px">{{ $v('robots_extra') }}</textarea></label>
       </div>
@@ -101,9 +93,7 @@
             <label class="f">Title<input name="seo_{{ $k }}_title" value="{{ $v("seo_{$k}_title") }}" maxlength="120" placeholder="{{ setting('site_name', 'Site name') }}"></label>
             <label class="f">Description<textarea name="seo_{{ $k }}_desc" rows="2" maxlength="320" placeholder="{{ \Illuminate\Support\Str::limit((string) setting('site_description', ''), 70) }}">{{ $v("seo_{$k}_desc") }}</textarea></label>
             <details style="margin-top:6px"><summary class="muted" style="cursor:pointer">More for this page</summary>
-              <label class="f">Share picture for this page <span class="muted">(empty = the default share picture)</span>
-                @if(setting("seo_{$k}_og"))<span class="row" style="margin:6px 0"><img src="{{ setting("seo_{$k}_og") }}" style="height:50px;border-radius:8px"><label class="ck muted"><input type="checkbox" name="seo_{{ $k }}_og_remove" value="1"> Remove</label></span>@endif
-                <input type="file" name="seo_{{ $k }}_og" accept="image/*"></label>
+              @include('admin.partials.image-field', ['name' => "seo_{$k}_og", 'label' => 'Share picture for this page', 'hint' => '(empty = the default share picture)'])
               <label class="f">Canonical address <span class="muted">(only if this page's main address is somewhere else — usually leave empty)</span><input type="url" name="seo_{{ $k }}_canonical" value="{{ $v("seo_{$k}_canonical") }}" maxlength="255" placeholder="https://…"></label>
               <label class="ck" style="margin:8px 0"><input type="checkbox" name="seo_{{ $k }}_noindex" value="1" @checked($v("seo_{$k}_noindex")) style="width:auto;margin:0"> <span>Hide this page from search engines</span></label>
             </details>
@@ -135,9 +125,7 @@
         <label class="f">Phone<input name="schema_phone" value="{{ $v('schema_phone') }}" maxlength="40" placeholder="+8801…"></label>
         <label class="f">Email<input type="email" name="schema_email" value="{{ $v('schema_email') }}" maxlength="120"></label>
         <div class="grid g2"><label class="f">City<input name="schema_city" value="{{ $v('schema_city') }}" maxlength="80" placeholder="Dhaka"></label><label class="f">Country<input name="schema_country" value="{{ $v('schema_country') }}" maxlength="80" placeholder="Bangladesh"></label></div>
-        <label class="f">Your picture <span class="muted">(empty = the default share picture)</span>
-          @if(setting('schema_image'))<span class="row" style="margin:6px 0"><img src="{{ setting('schema_image') }}" style="height:50px;border-radius:8px"><label class="ck muted"><input type="checkbox" name="schema_image_remove" value="1"> Remove</label></span>@endif
-          <input type="file" name="schema_image" accept="image/*"></label>
+        @include('admin.partials.image-field', ['name' => 'schema_image', 'label' => 'Your picture', 'hint' => '(empty = the default share picture)'])
         <label class="f">Skills <span class="muted">(separate with commas)</span><textarea name="schema_knows" rows="2" placeholder="Facebook Ads, Google Ads, GA4, GTM, WordPress">{{ $v('schema_knows') }}</textarea></label>
       </div>
       <div class="box">

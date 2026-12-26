@@ -4,5 +4,6 @@
   <a href="/admin">Admin</a><a href="/admin/settings">Settings</a>
   <span class="msg" id="cms-msg"></span>
 </div>
-<input type="file" id="cms-file" accept="image/*" hidden>
-<script src="/js/editor.js?v=1" defer></script>
+<link rel="stylesheet" href="/css/media-picker.css?v={{ filemtime(public_path('css/media-picker.css')) }}">
+<script src="/js/media-picker.js?v={{ filemtime(public_path('js/media-picker.js')) }}" defer></script>
+<script src="/js/editor.js?v={{ filemtime(public_path('js/editor.js')) }}" defer></script>

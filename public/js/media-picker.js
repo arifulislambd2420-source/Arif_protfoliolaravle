@@ -10,7 +10,7 @@
     root.innerHTML =
       '<div class="mp-box">' +
       '<div class="mp-head"><b>Media library</b><div class="mp-tabs"></div><input type="search" placeholder="Search…" aria-label="Search media">' +
-      '<button type="button" class="mp-btn p" data-up>⬆ Upload</button><button type="button" class="mp-btn mp-x" data-x aria-label="Close">✕</button></div>' +
+      '<button type="button" class="mp-btn p" data-up>⬆ Upload</button><button type="button" class="mp-btn" data-url>🔗 Add URL</button><button type="button" class="mp-btn mp-x" data-x aria-label="Close">✕</button></div>' +
       '<div class="mp-body"><div class="mp-over">Drop files to upload</div><div class="mp-grid"></div></div>' +
       '<div class="mp-foot"><span data-msg>Click a file to select it.</span></div>' +
       '<input type="file" multiple accept="image/*,video/mp4,video/webm" hidden>' +
@@ -21,6 +21,7 @@
     root.addEventListener('mousedown', function (e) { if (e.target === root) close(); });
     root.querySelector('[data-x]').onclick = close;
     root.querySelector('[data-up]').onclick = function () { file.click(); };
+    root.querySelector('[data-url]').onclick = addUrl;
     file.onchange = function () { upload(file.files); file.value = ''; };
     search.oninput = function () { clearTimeout(timer); timer = setTimeout(function () { state.q = search.value.trim(); reload(); }, 250); };
     ['dragenter', 'dragover'].forEach(function (ev) { body.addEventListener(ev, function (e) { e.preventDefault(); body.classList.add('over'); }); });
@@ -76,6 +77,20 @@
         msg((j.errors && j.errors.length) ? j.errors[0] : (j.uploaded.length + ' file(s) uploaded — click to select.'));
         if (j.uploaded && j.uploaded.length) { state.tab = state.type === 'video' ? 'video' : state.type === 'all' ? 'all' : 'image'; tabsFor(state.type); search.value = ''; state.q = ''; reload(); }
       }).catch(function () { msg('Upload failed.'); });
+  }
+
+  // add a picture by its address: it is saved in the library and selected
+  function addUrl() {
+    var url = prompt('Paste the image address (https://…)');
+    if (!url || !url.trim()) return;
+    msg('Adding…');
+    fetch('/admin/media/link', {method: 'POST', headers: {'X-CSRF-TOKEN': token(), Accept: 'application/json', 'Content-Type': 'application/json'}, body: JSON.stringify({url: url.trim()})})
+      .then(function (r) { return r.json().then(function (j) { return {ok: r.ok, j: j}; }); })
+      .then(function (r) {
+        if (!r.ok) return msg(r.j.error || (r.j.errors && Object.values(r.j.errors)[0][0]) || r.j.message || 'Could not add link');
+        if (state.type === 'image' && r.j.type === 'video') return msg('That is a video address, not an image.');
+        var cb = state.cb; close(); if (cb) cb(r.j);
+      }).catch(function () { msg('Could not add link'); });
   }
 
   function open(opts) {
